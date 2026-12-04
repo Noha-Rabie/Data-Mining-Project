@@ -1,0 +1,144 @@
+Evaluation Report
+KDD Stage 5: Evaluation and Interpretation. Student Performance: predicting Pass / Fail
+
+1. Objective and business case
+A school or university wants to identify students who are at risk of failing early, so it can offer
+support before the final result. The task is binary classification: class 0 = Fail (the at-risk class), class
+1 = Pass. Pass/Fail is derived from the final grade G3 (for this dataset the usual convention is Pass =
+G3 >= 10). In this setting, missing a student who will fail costs more than flagging a student
+who would have passed anyway, because the intervention (a tutoring session or a conversation
+with an adviser) is cheap.
+
+2. Evaluation setup
+- Test set: 75 students: 6 Fail (8%) and 69 Pass (92%). The data is strongly imbalanced.
+
+- Five models were compared with 5-fold cross-validation on the training set: Dummy (baseline),
+   Logistic Regression, Decision Tree (depth 4), Random Forest and KNN.
+
+- Metric choice: F1-macro for model selection and Recall / Precision on the Fail class for the final
+   judgement. Accuracy alone is misleading here (see section 4).
+
+- Imbalance was handled with class_weight='balanced' for LogReg, Tree and RF (KNN has no such
+   option). With 'balanced', each class gets a weight inversely proportional to its frequency.
+
+3. Model comparison (cross-validation and test)
+    Model          CV F1-macro        CV std      CV AUC         Train F1   Test F1     Fail recall    Test AUC
+    Dummy               0.479         0.002         0.500         0.479      0.479          0.00         0.500
+    LogReg              0.606         0.074         0.759         0.774      0.680          0.83         0.841
+    Tree                0.560         0.075         0.605         0.690      0.585          0.50         0.537
+    RF                  0.479         0.002         0.829         1.000      0.479          0.00         0.790
+    KNN                 0.542         0.087         0.700         0.554      0.476          0.00         0.589
+
+Values from the Evaluation notebook (5-fold stratified CV with shuffling, random_state=42). The Mining script used
+unshuffled folds and obtained slightly different CV values (LogReg 0.613, Tree 0.525, RF 0.507, KNN 0.502); the
+test-set results are identical and the conclusion is the same.
+
+- Logistic Regression is the best overall: highest CV F1-macro and the only model that catches
+   most failing students at the default threshold (Fail recall 0.83; Tree 0.50; the others 0.00). It is also
+   the most interpretable.
+
+- The gap between LogReg (0.606) and Tree (0.560) is smaller than the CV standard deviation
+   (about 0.07), so the ranking between these two is suggestive, not conclusive.
+
+- Random Forest overfits: Train F1 = 1.00 but Test F1 = 0.48. At the default threshold it predicts
+   Pass for every test student (Fail recall 0). KNN behaves the same way on the test set.
+
+- Random Forest still ranks students well: its CV AUC (0.829) is the highest, which means it
+   separates the two groups but its 0.5 threshold is not suited to this imbalanced data. Tuning the
+   threshold or hyperparameters could improve it. On the test set, however, LogReg has the higher
+   AUC (0.841 vs 0.790).
+
+- Tree, RF and KNN are close to the Dummy baseline in F1-macro, so the features carry only a
+   modest signal about failing.
+
+4. Final model on the test set (Logistic Regression)
+
+[Figure 1: see the confusion matrix image in the notebook / PDF]
+Figure 1. Confusion matrix on the test set (rows = actual, columns = predicted).
+
+       Class                         Precision              Recall                 F1-score   Support
+
+       Fail (0)                         0.31                 0.83                    0.45       6
+
+       Pass (1)                         0.98                 0.84                    0.91       69
+
+       Accuracy                                                                      0.84       75
+       Macro avg                        0.65                 0.84                    0.68       75
+
+- Recall on Fail = 0.83: the model caught 5 of the 6 failing students and missed 1.
+
+- Precision on Fail = 0.31: of 16 students flagged as Fail, 5 were really failing and 11 were false
+   alarms (about 2.2 false alarms per student correctly caught).
+
+- Accuracy is misleading: the Dummy model that predicts Pass for everyone gets 0.92 accuracy
+   but catches no failing student (Recall = 0). LogReg has lower accuracy (0.84) on purpose,
+   because it trades some accuracy to catch the at-risk students.
+
+- The test macro-F1 (0.68) is slightly higher than the cross-validation score (0.606). With only 6
+   failing students this gap is within normal noise, so the CV figure is the more reliable estimate.
+
+5. Interpretation: what drives the result
+
+[Figure 2: see the coefficients image in the notebook / PDF]
+Figure 2. Largest LogReg coefficients (positive = higher odds of Pass, negative = higher odds of Fail).
+
+Findings that make sense:
+
+- higher_por_yes (+1.75): students who want to pursue higher education are more likely to pass.
+
+- absences_por (-0.68), failures_por (-0.36), Dalc_por (-0.72): more absences, previous failures
+   and more weekday alcohol use lower the odds of passing.
+
+- school_MS (-2.63): the strongest negative factor. School MS is Mousinho da Silveira (the other
+   school is Gabriel Pereira), so MS students are the most at risk and a natural target for early
+   support.
+
+Findings that must be read with care:
+
+- paid_por_yes (-1.36) and schoolsup_por_yes (-0.97) do not mean that extra classes or school
+   support cause failure. Weaker students are the ones who take them, so this is reverse causality,
+   not a causal effect.
+
+- Some coefficients such as guardian_por_other (+1.40) and guardian_por_mother (-1.44)
+   belong to small categories. With 39 features and few failing students they are likely unstable, so
+   we do not draw conclusions from them.
+
+- Reading note: the categorical variables appear to be one-hot encoded with the first category
+   dropped (for example Mjob_at_home and guardian_father do not appear). Each dummy
+   coefficient is therefore relative to that baseline: guardian_por_mother (-1.44) means mother as
+   guardian compared with father, not compared with the average student.
+
+- Coefficients show association, not causation. Their magnitudes are comparable across features
+   only if the numeric features were scaled in the Transformation stage.
+
+The feature set does not include the earlier period grades (G1, G2), so the model predicts from
+student background and behaviour only. This avoids leakage and makes it a genuine early-warning
+tool. The dataset documentation itself notes that predicting G3 without G1 and G2 is more difficult,
+but much more useful, which is consistent with the modest performance we observe.
+
+6. Limitations
+- Very small test set: only 6 failing students. One more or one fewer correct prediction changes
+   Recall by about 17 percentage points, so the metrics are not conclusive.
+
+- Many features (39) for few failing students: risk of overfitting; the coefficients may change with
+   a different split.
+
+- Low precision (0.31): the model produces many false alarms and should be used to prioritise
+   follow-up, not to label students.
+
+- Correlation, not causation: the model describes who is at risk, not why.
+
+7. Recommendations
+- Use the model as an early-warning list that advisers review, not as an automatic decision.
+
+- Focus support on school MS and on students with many absences, previous failures or high
+   alcohol use.
+
+- Keep interventions low-cost, because false alarms are expected (about 2 per correct catch).
+
+- If the institution prefers fewer false alarms, raise the decision threshold; if it prefers to miss fewer
+   students, lower it. This trades Precision against Recall.
+
+- Next steps: collect more data (especially failing students), validate with repeated cross-validation,
+   tune the Random Forest (depth and decision threshold), and test adding early grades (G1) as a
+   second, stronger version of the model.
