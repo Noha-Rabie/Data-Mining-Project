@@ -1,0 +1,6 @@
+,F1_macro
+Dummy,0.479
+LogReg,0.613
+Tree,0.525
+RF,0.507
+KNN,0.502

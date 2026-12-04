@@ -1,0 +1,71 @@
+=== Dummy ===
+              precision    recall  f1-score   support
+
+           0       0.00      0.00      0.00         6
+           1       0.92      1.00      0.96        69
+
+    accuracy                           0.92        75
+   macro avg       0.46      0.50      0.48        75
+weighted avg       0.85      0.92      0.88        75
+
+=== F1 macro (Cross-Validation) ===
+Dummy     0.479
+LogReg    0.613
+Tree      0.525
+RF        0.507
+KNN       0.502
+
+=== Confusion Matrix (Test) ===
+[[ 5  1]
+ [11 58]]
+
+=== Classification Report (Test) ===
+              precision    recall  f1-score   support
+
+           0       0.31      0.83      0.45         6
+           1       0.98      0.84      0.91        69
+
+    accuracy                           0.84        75
+   macro avg       0.65      0.84      0.68        75
+weighted avg       0.93      0.84      0.87        75
+
+=== Coefficients ===
+school_MS             -2.629
+guardian_por_mother   -1.436
+paid_por_yes          -1.364
+Mjob_other            -1.274
+schoolsup_por_yes     -0.967
+Fjob_health           -0.803
+Dalc_por              -0.716
+absences_por          -0.681
+health_por            -0.491
+reason_other          -0.467
+romantic_por_yes      -0.441
+Fjob_teacher          -0.435
+Fjob_services         -0.419
+freetime_por          -0.364
+Pstatus_T             -0.364
+failures_por          -0.359
+sex_M                 -0.350
+goout_por             -0.271
+famrel_por            -0.249
+Mjob_health           -0.175
+Medu                  -0.060
+traveltime_por         0.161
+studytime_por          0.166
+nursery_yes            0.235
+Walc_por               0.302
+reason_reputation      0.329
+age                    0.340
+internet_yes           0.368
+activities_por_yes     0.404
+Fjob_other             0.479
+Fedu                   0.574
+address_U              0.667
+Mjob_services          0.766
+Mjob_teacher           0.800
+reason_home            0.984
+famsup_por_yes         1.319
+famsize_LE3            1.389
+guardian_por_other     1.396
+higher_por_yes         1.751
